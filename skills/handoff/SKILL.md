@@ -5,6 +5,8 @@ description: 'Consolidate the work-stream ledger into a resumable handoff, then 
 
 # Handoff Skill
 
+In Codex use `$handoff` and `$pickup`. In Claude Code use `/handoff` and `/pickup`. Paths and ledger entries are shared across the two platforms.
+
 Two jobs in one skill:
 
 1. **During work** — append a ledger entry the moment any of the five triggers fires.
@@ -27,7 +29,7 @@ No date prefix. No transliteration step — diacritics are outside `[a-z0-9]` an
 
 ## Ledger triggers (working-session mandate)
 
-Append one line to the work-stream file the moment any of these occurs. Resolve the path first: if a handoff for this work-stream already exists under `docs/handoffs/`, append to it; otherwise derive `<slug>` from the rule above and create `docs/handoffs/<slug>.md` with the head skeleton below — fill the H1 with the human work-stream name, a real one-sentence status, the real `/pickup` path using the derived slug, and slot 1's real branch from `git branch --show-current` when that command prints a name — if it prints nothing (detached HEAD), omit the `branch:` bullet entirely rather than writing a valueless one; never leave placeholder text on disk. Fill slot 7 with a real `smoke: <command>` only when a smoke command is known; otherwise omit the `smoke:` bullet entirely. Then append the entry. Do not batch. Do not wait for `/handoff`.
+Append one line to the work-stream file the moment any of these occurs. Resolve the path first: if a handoff for this work-stream already exists under `docs/handoffs/`, append to it; otherwise derive `<slug>` from the rule above and create `docs/handoffs/<slug>.md` with the head skeleton below — fill the H1 with the human work-stream name, a real one-sentence status, the real pickup path using the derived slug, and slot 1's real branch from `git branch --show-current` when that command prints a name — if it prints nothing (detached HEAD), omit the `branch:` bullet entirely rather than writing a valueless one; never leave placeholder text on disk. Fill slot 7 with a real `smoke: <command>` only when a smoke command is known; otherwise omit the `smoke:` bullet entirely. Then append the entry. Do not batch. Do not wait for `/handoff`.
 
 | Tag        | Append the moment                                              | Routes to |
 | ---------- | -------------------------------------------------------------- | --------- |
@@ -56,7 +58,7 @@ Head skeleton (created by the ledger mandate before its first entry; fill every 
 
 ## STATUS: <one plain sentence declaring where the work stands>
 
-> Resuming? Run `/pickup docs/handoffs/<slug>.md` - do not start from this file alone.
+> Resuming? Invoke the pickup skill with `docs/handoffs/<slug>.md`.
 
 ## CONSOLIDATED <ISO-8601 timestamp>
 
@@ -150,6 +152,19 @@ The guard keys on **compaction**, not entry count alone. A thin ledger on an unc
 
 Always resolve a transcript before deciding the tier. Do not skip the lookup — an unchecked session always lands on the permissive branch and makes hard refusal unreachable by omission.
 
+#### Codex
+
+Use an explicit rollout path if supplied. Otherwise resolve the current thread with `--current`, which matches `CODEX_THREAD_ID` against the local rollout filename and metadata. Use the extractor alongside this skill by its absolute path. Do not guess from a neighboring thread's modification time.
+
+```bash
+node <skill-directory>/extract-codex.mjs --current --count-only
+node <skill-directory>/extract-codex.mjs --current --compactions
+```
+
+Replace `--current` with the explicit rollout path when given. For recovery, remove the mode flag and search the filtered output for the facts needed. Follow the unknown-transcript branch if current-thread lookup is unavailable; report an explicitly supplied unreadable or invalid path and stop before consolidation. Codex's turn count is the number of distinct turn-start events. Its compaction count comes from persisted compaction records.
+
+#### Claude Code
+
 **Launch directory.** Use the working directory recorded in the session context. If it cannot be determined, use `pwd` and rely on the toplevel fallback below — and say which you used in the warning text. (Do not silently substitute `pwd` for a known launch directory.) A user-named path wins when given.
 
 Derive the project key by replacing every character outside `[A-Za-z0-9]` with `-`, and look under `~/.claude/projects/<that-key>/`.
@@ -171,7 +186,7 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/handoff/extract-transcript.mjs" <session.json
 entries < max(2, floor(turns / 40))
 ```
 
-Only a genuine miss (no usable key with exactly one fresh candidate, and no user-named path) may treat the session as uncompacted. Apply the floor only then (thin means `entries < 2`). Failing open is deliberate: blocking without evidence of re-compression is the defect this guard exists to avoid — but the miss must appear in the warning text below.
+Only a genuine platform-specific lookup miss with no user-named path may treat the session as uncompacted. Apply the floor only then (thin means `entries < 2`). Failing open is deliberate: blocking without evidence of re-compression is the defect this guard exists to avoid — but the miss must appear in the warning text below.
 
 ### Hard refusal
 
@@ -183,6 +198,8 @@ Reconstruct with:
   node "${CLAUDE_PLUGIN_ROOT}/skills/handoff/extract-transcript.mjs" <session.jsonl>
 then append the missing entries and re-run /handoff.
 ```
+
+On Codex, replace the extractor command in this refusal with the Codex recovery invocation above.
 
 **The extract is grepped, not read whole.** A real session emits ~3 MB even after filtering. Direct the operator to search the extract for the missing entries (`rg`, `grep`); never tell anyone to read the whole extract into context.
 

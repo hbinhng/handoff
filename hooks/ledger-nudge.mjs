@@ -106,13 +106,7 @@ export function isThin(entries, turns) {
   return entries < Math.max(2, Math.floor(turns / 40));
 }
 
-const Extractor = join(
-  dirname(fileURLToPath(import.meta.url)),
-  '..',
-  'skills',
-  'handoff',
-  'extract-transcript.mjs',
-);
+const Codex = process.argv.includes('--codex');
 
 export function nudge(input) {
   if (input.stop_hook_active) return null;
@@ -123,13 +117,15 @@ export function nudge(input) {
   const dir = join(input.cwd ?? process.cwd(), 'docs', 'handoffs');
   if (!existsSync(dir)) return null;
 
+  const extractor = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'handoff',
+    Codex ? 'extract-codex.mjs' : 'extract-transcript.mjs');
   let extract;
   try {
     // 64 MB ceiling: a 49 MB transcript extracts to ~3 MB, well past the 1 MB
     // default, and an ENOBUFS throw here must stay silent rather than surface.
     extract = execFileSync(
       process.execPath,
-      [Extractor, transcript, '--turn-times'],
+      [extractor, transcript, '--turn-times'],
       {
         encoding: 'utf8',
         maxBuffer: 64 * 1024 * 1024,
@@ -186,14 +182,10 @@ function main() {
   }
 
   if (context) {
-    process.stdout.write(
-      JSON.stringify({
-        hookSpecificOutput: {
-          hookEventName: 'Stop',
-          additionalContext: context,
-        },
-      }),
-    );
+    const output = Codex
+      ? { decision: 'block', reason: context }
+      : { hookSpecificOutput: { hookEventName: 'Stop', additionalContext: context } };
+    process.stdout.write(JSON.stringify(output));
   }
   // No process.exit here: stdout to a pipe is async and exit would not flush it.
 }

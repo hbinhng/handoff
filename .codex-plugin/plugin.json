@@ -1,0 +1,10 @@
+{
+  "name": "handoff",
+  "version": "0.1.0",
+  "description": "Preserve decisions and verified facts across session compaction with a work-stream ledger and resumable handoffs.",
+  "author": { "name": "hbinhng", "url": "https://github.com/hbinhng" },
+  "repository": "https://github.com/hbinhng/handoff",
+  "license": "MIT",
+  "skills": "./skills/",
+  "hooks": "./hooks/codex.json"
+}
