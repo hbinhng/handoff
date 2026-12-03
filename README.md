@@ -29,12 +29,12 @@ Requires Node.js 20+ on `PATH` (for the transcript extractor and the Stop hook).
 
 ### Codex
 
-From the plugin repository:
-
 ```sh
-codex plugin marketplace add .
+codex plugin marketplace add hbinhng/handoff
 codex plugin add handoff@handoff
 ```
+
+To install from a local checkout instead, run `codex plugin marketplace add .` from the repository root.
 
 Start a new Codex thread. Use `$handoff` to consolidate or start tracking a work stream, and `$pickup docs/handoffs/<slug>.md` to resume. Review the plugin’s Stop hook in `/hooks` to enable ledger reminders. The same `docs/handoffs/` ignore rule and Node.js requirement apply.
 
